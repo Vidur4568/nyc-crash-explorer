@@ -4,6 +4,8 @@
 
 **[Live demo](https://nyc-crash-explorer.streamlit.app/)**
 
+[![NYC Crash Explorer dashboard preview](https://storage.googleapis.com/s4a-prod-share-preview/default/st_app_screenshot_image/7d3b6241-25ca-498d-8446-11d5ea64f1a2/Raw_App_Screenshot.png)](https://nyc-crash-explorer.streamlit.app/)
+
 **Research question:** Where, when, and under what circumstances are motor vehicle collisions most dangerous in NYC?
 
 The core idea running through the app is that the places, times, and factors with the most crashes are not necessarily the ones where crashes are most likely to injure someone. Every view separates crash **counts** from injury **rates** to make that difference visible.
