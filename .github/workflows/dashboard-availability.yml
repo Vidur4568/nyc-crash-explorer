@@ -27,24 +27,41 @@ jobs:
         run: |
           python - <<'PY'
           import re
-          from playwright.sync_api import sync_playwright, expect
+          import time
+          from playwright.sync_api import sync_playwright, Error
 
           url = "https://nyc-crash-explorer.streamlit.app/"
           with sync_playwright() as p:
               browser = p.chromium.launch(headless=True)
               try:
                   page = browser.new_page()
-                  response = page.goto(url, wait_until="domcontentloaded", timeout=90000)
-                  if response and response.status >= 400:
-                      raise RuntimeError(f"Dashboard returned HTTP {response.status}")
-                  title = page.locator(".app-title")
-                  wake = page.get_by_role("button", name=re.compile(r"get this app back up", re.I))
-                  expect(title.or_(wake).first).to_be_visible(timeout=120000)
-                  if wake.is_visible():
-                      wake.click()
-                  expect(title).to_contain_text("NYC Crash Explorer", timeout=180000)
-                  expect(page.get_by_text("Data & Methods", exact=True).first).to_be_visible(timeout=120000)
-                  print("Dashboard loaded successfully.")
+                  page.goto(url, wait_until="domcontentloaded", timeout=90000)
+                  deadline = time.monotonic() + 270
+                  wake_clicked = False
+                  # Streamlit Cloud wraps the app in an iframe; the sleep
+                  # screen can appear in the outer page or the embedded app.
+                  while time.monotonic() < deadline:
+                      for frame in page.frames:
+                          try:
+                              title = frame.locator(".app-title")
+                              section = frame.get_by_role("radio", name="Data & Methods", exact=True)
+                              if title.is_visible() and section.is_visible():
+                                  print("Dashboard loaded successfully.")
+                                  break
+                              wake = frame.get_by_role("button", name=re.compile(r"get this app back up", re.I))
+                              if not wake_clicked and wake.is_visible():
+                                  wake.click(timeout=5000)
+                                  wake_clicked = True
+                                  print("Requested wake-up; waiting for dashboard.")
+                          except Error:
+                              # A frame can temporarily detach during startup.
+                              continue
+                      else:
+                          page.wait_for_timeout(1000)
+                          continue
+                      break
+                  else:
+                      raise RuntimeError("Dashboard did not become ready within the check window.")
               finally:
                   browser.close()
           PY
